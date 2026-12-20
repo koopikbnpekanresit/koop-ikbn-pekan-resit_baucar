@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pembayaran & Resit — Koperasi IKBN Pekan Berhad (C-3-1067)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        coop: {
+                            dark: '#062c22',      // Hijau gelap korporat
+                            primary: '#0b4a39',   // Hijau zamrud dalam
+                            light: '#10b981',     // Hijau terang
+                            gold: '#d4af37',      // Emas rasmi
+                            goldLight: '#f3d87a', // Emas cerah
+                            goldDark: '#9e7c1c',  // Emas gelap
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f6;
+        }
+        /* Gaya Cetakan Rasmi A4/A5 */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-area, #print-area * {
+                visibility: visible;
+            }
+            #print-area {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 18px;
+                background: white !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            @page {
+                margin: 10mm;
+            }
+        }
+        /* Scrollbar kemas */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Pad Tandatangan */
+        #sig-canvas {
+            touch-action: none;
+            cursor: crosshair;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Notifikasi Toast -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+    <!-- Modal Pengesahan Padam -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+            <div class="flex items-center gap-3 text-rose-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Sahkan Pemadaman</h3>
+            </div>
+            <p id="confirm-modal-text" class="text-sm text-slate-600 mb-6">Adakah anda pasti mahu memadam rekod ini? Tindakan ini tidak boleh dikembalikan.</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Batal</button>
+                <button id="confirm-modal-btn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition shadow-sm">Ya, Padam</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header Mudah Alih -->
+    <header class="lg:hidden bg-coop-dark text-white p-4 flex items-center justify-between sticky top-0 z-30 shadow-md border-b border-coop-gold/40 no-print">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full overflow-hidden border-2 border-coop-gold bg-black flex items-center justify-center shrink-0 coop-logo-slot">
+                <!-- Logo dijana oleh JS -->
+            </div>
+            <div>
+                <h1 class="font-bold text-sm leading-tight text-coop-goldLight">Koperasi IKBN Pekan</h1>
+                <p class="text-[11px] text-emerald-200 font-medium">Berhad (C-3-1067)</p>
+            </div>
+        </div>
+        <button onclick="toggleSidebar()" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition" aria-label="Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+    </header>
+
+    <!-- Sidebar Navigasi -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-coop-dark text-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 ease-in-out shadow-2xl lg:shadow-none border-r border-coop-gold/30 no-print">
+        <div class="p-5 border-b border-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-14 h-14 rounded-full overflow-hidden border-2 border-coop-gold shadow-lg bg-black flex items-center justify-center shrink-0 coop-logo-slot">
+                    <!-- Logo dijana oleh JS -->
+                </div>
+                <div>
+                    <h2 class="font-extrabold text-coop-goldLight text-sm leading-tight tracking-wide">KOPERASI IKBN PEKAN</h2>
+                    <p class="text-xs text-emerald-300 font-semibold mt-0.5">BERHAD (C-3-1067)</p>
+                    <p class="text-[9px] text-slate-400 mt-0.5 italic">Penjana Profesional Terunggul</p>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg hover:bg-white/10 text-slate-400">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+            <p class="px-3 text-[10px] font-bold text-coop-gold/80 uppercase tracking-widest mb-2 mt-1">Menu Utama</p>
+            <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-coop-gold text-coop-dark font-bold shadow-sm">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                Papan Pemuka
+            </button>
+            <button onclick="switchTab('receipt')" data-tab="receipt" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-200 hover:bg-white/10 hover:text-white">
+                <i data-lucide="receipt" class="w-4 h-4"></i>
+                Resit Rasmi
+            </button>
+            <button onclick="switchTab('voucher')" data-tab="voucher" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-200 hover:bg-white/10 hover:text-white">
+                <i data-lucide="file-output" class="w-4 h-4"></i>
+                Baucar Bayaran
+            </button>
+            <button onclick="switchTab('records')" data-tab="records" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-200 hover:bg-white/10 hover:text-white">
+                <i data-lucide="archive" class="w-4 h-4"></i>
+                Rekod & Arkib
+            </button>
+
+            <p class="px-3 text-[10px] font-bold text-coop-gold/80 uppercase tracking-widest mb-2 pt-4">Konfigurasi</p>
+            <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-200 hover:bg-white/10 hover:text-white">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+                Tetapan (Logo, Tandatangan & Cop)
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-white/10 text-[11px] text-slate-300 space-y-1 bg-black/20">
+            <p class="font-bold text-coop-goldLight">Alamat Rasmi Koperasi:</p>
+            <p>KM 55, Jalan Kuantan-Segamat,</p>
+            <p>26650 Paloh Hinai, Pekan, Pahang</p>
+            <p class="pt-1 text-emerald-300 font-medium">Tel: 09-451 4888 | Fax: 09-451 4999</p>
+        </div>
+    </aside>
+
+    <!-- Backdrop Sidebar Mudah Alih -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden no-print"></div>
+
+    <!-- Kandungan Utama -->
+    <main class="flex-1 flex flex-col min-w-0 max-h-screen overflow-y-auto no-print">
+        <!-- Top Bar -->
+        <div class="bg-white border-b border-slate-200 px-6 py-4 hidden lg:flex items-center justify-between sticky top-0 z-20">
+            <div>
+                <h1 id="page-title" class="text-xl font-extrabold text-coop-dark">Papan Pemuka</h1>
+                <p id="page-subtitle" class="text-xs text-slate-500">Ringkasan kewangan Koperasi IKBN Pekan Berhad (C-3-1067)</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+                <span id="gs-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border bg-slate-100 text-slate-700 border-slate-300"><span class="w-2 h-2 rounded-full bg-current"></span><span>Sheets: Menunggu</span></span>
+                <button onclick="syncFromGoogleSheets(false)" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 text-coop-primary hover:bg-emerald-100 border border-emerald-200 rounded-xl text-xs font-semibold transition">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    Segerak Sheets
+                </button>
+                <button onclick="switchTab('settings')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 rounded-xl text-xs font-semibold transition">
+                    <i data-lucide="stamp" class="w-4 h-4"></i>
+                    Logo / Cop
+                </button>
+                <button onclick="switchTab('voucher')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 rounded-xl text-xs font-semibold transition">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    Baucar Baru
+                </button>
+                <button onclick="switchTab('receipt')" class="inline-flex items-center gap-1.5 px-4 py-2 bg-coop-primary text-white hover:bg-coop-dark rounded-xl text-xs font-bold transition shadow-sm border border-coop-gold/40">
+                    <i data-lucide="plus-circle" class="w-4 h-4 text-coop-goldLight"></i>
+                    Resit Baru
+                </button>
+            </div>
+        </div>
+
+        <div class="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+            <!-- TAB 1: PAPAN PEMUKA -->
+            <section id="tab-dashboard" class="tab-content space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Jumlah Kutipan</p>
+                            <h3 id="stat-receipts" class="text-2xl font-extrabold text-coop-primary mt-1">RM 0.00</h3>
+                            <p id="stat-receipts-count" class="text-xs text-slate-400 mt-1">0 Resit Rasmi</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-coop-primary flex items-center justify-center border border-emerald-100">
+                            <i data-lucide="arrow-down-left" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Bayaran Keluar</p>
+                            <h3 id="stat-vouchers" class="text-2xl font-extrabold text-rose-600 mt-1">RM 0.00</h3>
+                            <p id="stat-vouchers-count" class="text-xs text-slate-400 mt-1">0 Baucar Bayaran</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
+                            <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Baki Bersih</p>
+                            <h3 id="stat-balance" class="text-2xl font-extrabold text-slate-900 mt-1">RM 0.00</h3>
+                            <p class="text-xs text-slate-400 mt-1">Kutipan tolak Bayaran</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-amber-50 text-coop-goldDark flex items-center justify-center border border-amber-200">
+                            <i data-lucide="wallet" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Jumlah Transaksi</p>
+                            <h3 id="stat-total-tx" class="text-2xl font-extrabold text-coop-dark mt-1">0</h3>
+                            <p class="text-xs text-slate-400 mt-1">Rekod tersimpan di pelayar</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                            <i data-lucide="layers" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transaksi Terkini -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-coop-dark">Transaksi Terkini</h3>
+                            <p class="text-xs text-slate-500">Senarai baucar bayaran dan resit rasmi terbaru</p>
+                        </div>
+                        <button onclick="switchTab('records')" class="text-xs font-bold text-coop-primary hover:text-coop-dark inline-flex items-center gap-1">
+                            Lihat Semua Arkib <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                                    <th class="px-5 py-3 font-semibold">No. Dokumen</th>
+                                    <th class="px-5 py-3 font-semibold">Jenis</th>
+                                    <th class="px-5 py-3 font-semibold">Tarikh</th>
+                                    <th class="px-5 py-3 font-semibold">Nama / Penerima</th>
+                                    <th class="px-5 py-3 font-semibold">Kaedah</th>
+                                    <th class="px-5 py-3 font-semibold text-right">Jumlah (RM)</th>
+                                    <th class="px-5 py-3 font-semibold text-center">Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboard-recent-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: RESIT RASMI (5 RUANGAN UTAMA + AUTO-FILL) -->
+            <section id="tab-receipt" class="tab-content hidden">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-gradient-to-r from-coop-dark via-coop-primary to-emerald-800 px-6 py-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-coop-gold">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-coop-gold bg-black shrink-0 coop-logo-slot"></div>
+                            <div>
+                                <h2 class="text-lg font-bold text-coop-goldLight">Borang Resit Rasmi Baru</h2>
+                                <p class="text-xs text-emerald-100 mt-0.5">Lengkapkan 5 ruangan utama — Jumlah Diterima akan dikemas kini secara automatik.</p>
+                            </div>
+                        </div>
+                        <div class="bg-black/30 px-4 py-2 rounded-xl border border-coop-gold/50 text-right shrink-0">
+                            <span class="block text-[10px] uppercase tracking-wider text-coop-goldLight font-semibold">No. Resit Automatik</span>
+                            <span id="r-docNo-display" class="font-mono font-bold text-lg text-white">0996</span>
+                        </div>
+                    </div>
+
+                    <form id="receipt-form" onsubmit="saveReceipt(event)" class="p-6 space-y-6">
+                        <input type="hidden" id="r-docNo">
+
+                        <!-- 5 Ruangan Utama Resit Rasmi -->
+                        <div class="bg-emerald-50/40 border border-emerald-200/80 rounded-2xl p-5 space-y-4">
+                            <div class="flex items-center justify-between border-b border-emerald-200 pb-2">
+                                <h3 class="text-xs font-extrabold uppercase tracking-wider text-coop-dark">5 Ruangan Utama Resit Rasmi</h3>
+                                <span class="text-[11px] text-emerald-700 font-medium">Semua ruangan bertanda * wajib diisi</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- 1. Nama Pembayar -->
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-800 mb-1.5">1. Nama Pembayar *</label>
+                                    <input type="text" id="r-payer" required oninput="updateReceiptLiveSummary()" placeholder="Contoh: MUHAMMAD AMIN B. JAAFAR" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-coop-primary outline-none uppercase font-medium">
+                                </div>
+                                <!-- 2. No. KP / No. Ahli / Telefon -->
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-800 mb-1.5">2. No. KP / No. Ahli / No. Telefon *</label>
+                                    <input type="text" id="r-contact" required placeholder="Contoh: 019-8765432 / No. KP / No. Ahli" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-coop-primary outline-none">
+                                </div>
+                                <!-- 3. Tujuan Pembayaran -->
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-bold text-slate-800 mb-1.5">3. Tujuan Pembayaran *</label>
+                                    <input type="text" id="r-purpose" required oninput="updateReceiptLiveSummary()" placeholder="Contoh: Bayaran Modal Syer / Ahli Baru (Baju Korporat)" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-coop-primary outline-none font-medium">
+                                    <!-- Pilihan Pantas -->
+                                    <div class="flex flex-wrap gap-1.5 mt-2">
+                                        <span class="text-[11px] text-slate-500 self-center mr-1">Pilihan pantas:</span>
+                                        <button type="button" onclick="setPurpose('Bayaran Modal Syer')" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-slate-300 hover:bg-coop-primary hover:text-white transition">Bayaran Syer</button>
+                                        <button type="button" onclick="setPurpose('Ahli Baru (Baju Korporat)')" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-slate-300 hover:bg-coop-primary hover:text-white transition">Ahli Baru</button>
+                                        <button type="button" onclick="setPurpose('Yuran Asas')" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-slate-300 hover:bg-coop-primary hover:text-white transition">Yuran Asas</button>
+                                        <button type="button" onclick="setPurpose('Yuran Bengkel')" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-slate-300 hover:bg-coop-primary hover:text-white transition">Yuran Bengkel</button>
+                                        <button type="button" onclick="setPurpose('Pembelian Tshirt')" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-slate-300 hover:bg-coop-primary hover:text-white transition">Tshirt</button>
+                                        <button type="button" onclick="setPurpose('Pembelian Seluar')" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-slate-300 hover:bg-coop-primary hover:text-white transition">Seluar</button>
+                                    </div>
+                                </div>
+                                <!-- 4. Kaedah Bayaran (Tunai / Online) -->
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-800 mb-1.5">4. Kaedah Bayaran *</label>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border-2 border-slate-200 bg-white cursor-pointer hover:border-coop-primary has-[:checked]:border-coop-primary has-[:checked]:bg-emerald-50 font-semibold text-sm transition">
+                                            <input type="radio" name="r-method-radio" value="Tunai" checked onchange="toggleOnlineRef()" class="text-coop-primary focus:ring-coop-primary">
+                                            <span>Tunai</span>
+                                        </label>
+                                        <label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border-2 border-slate-200 bg-white cursor-pointer hover:border-coop-primary has-[:checked]:border-coop-primary has-[:checked]:bg-emerald-50 font-semibold text-sm transition">
+                                            <input type="radio" name="r-method-radio" value="Online" onchange="toggleOnlineRef()" class="text-coop-primary focus:ring-coop-primary">
+                                            <span>Online</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <!-- No. Rujukan (Muncul jika pilih Online) -->
+                                <div id="r-online-ref-wrap" class="hidden">
+                                    <label class="block text-xs font-bold text-slate-800 mb-1.5">No. Rujukan Bank / DuitNow QR</label>
+                                    <input type="text" id="r-ref" placeholder="Contoh: 20250709RHBBMYKL030OQR59884653" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-amber-300 bg-amber-50/40 focus:ring-2 focus:ring-coop-gold outline-none font-mono">
+                                </div>
+                                <!-- 5. Catatan -->
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-bold text-slate-800 mb-1.5">5. Catatan</label>
+                                    <textarea id="r-notes" rows="2" placeholder="Masukkan catatan tambahan jika ada (contoh: bayaran modal syer pelajar semester 1)" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-coop-primary outline-none"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Butiran Tambahan & Jumlah Diterima (Auto-fill) -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tarikh Bayaran *</label>
+                                <input type="date" id="r-date" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Emel Pembayar (Pilihan)</label>
+                                <input type="email" id="r-email" placeholder="Contoh: pelajar@email.com" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Bengkel (Pilihan)</label>
+                                <select id="r-workshop" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none bg-white">
+                                    <option value="">— Tiada / Tidak Berkaitan —</option>
+                                    <option value="SMO">SMO</option>
+                                    <option value="SMB">SMB</option>
+                                    <option value="SMV">SMV</option>
+                                    <option value="DMO">DMO</option>
+                                    <option value="SMS">SMS</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Amaun & Auto-fill Jumlah Diterima -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                            <div class="bg-white border-2 border-coop-primary/40 rounded-2xl p-4 flex flex-col justify-center">
+                                <label class="block text-xs font-extrabold uppercase tracking-wider text-coop-primary mb-1.5">Masukkan Amaun Bayaran (RM) *</label>
+                                <input type="number" step="0.01" min="0.01" id="r-amount" required oninput="updateReceiptLiveSummary()" placeholder="0.00" class="w-full px-4 py-3 text-xl font-extrabold text-coop-dark rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none">
+                            </div>
+                            <div class="bg-gradient-to-br from-coop-dark to-coop-primary text-white rounded-2xl p-4 border border-coop-gold flex flex-col justify-between shadow-sm">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-coop-goldLight">Jumlah Diterima (Auto-Fill)</span>
+                                    <span class="text-[10px] bg-white/15 px-2 py-0.5 rounded-full text-emerald-100">Masa Nyata</span>
+                                </div>
+                                <div id="r-autofill-total" class="text-3xl font-extrabold text-white my-1">RM 0.00</div>
+                                <p id="r-amount-words" class="text-xs font-semibold text-coop-goldLight leading-snug">SIFAR RINGGIT MALAYSIA SAHAJA</p>
+                            </div>
+                        </div>
+
+                        <!-- Suis Paparan Tandatangan & Cop -->
+                        <div class="bg-amber-50/60 border border-amber-200 rounded-xl p-4 flex flex-wrap items-center gap-6">
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-800">
+                                <input type="checkbox" id="r-show-sig" checked class="w-4 h-4 rounded text-coop-primary focus:ring-coop-primary">
+                                <span>Papar Tandatangan Digital Penerima</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-800">
+                                <input type="checkbox" id="r-show-stamp" checked class="w-4 h-4 rounded text-coop-primary focus:ring-coop-primary">
+                                <span>Papar Cop Rasmi Koperasi</span>
+                            </label>
+                            <button type="button" onclick="switchTab('settings')" class="text-xs font-semibold text-coop-primary underline hover:text-coop-dark ml-auto">
+                                Urus Tandatangan & Cop →
+                            </button>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+                            <button type="button" onclick="resetReceiptForm()" class="px-5 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Set Semula</button>
+                            <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-coop-dark bg-coop-gold hover:bg-coop-goldLight rounded-xl transition shadow-md">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                Simpan & Jana Resit Rasmi
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- TAB 3: BAUCAR BAYARAN -->
+            <section id="tab-voucher" class="tab-content hidden">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-gradient-to-r from-coop-dark to-slate-900 px-6 py-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-coop-gold">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-coop-gold bg-black shrink-0 coop-logo-slot"></div>
+                            <div>
+                                <h2 class="text-lg font-bold text-coop-goldLight">Borang Baucar Bayaran Baru</h2>
+                                <p class="text-xs text-slate-300 mt-0.5">Rekod tuntutan pembekal, pakaian KESKIP, perkhidmatan, atau perbelanjaan koperasi.</p>
+                            </div>
+                        </div>
+                        <div class="bg-black/30 px-4 py-2 rounded-xl border border-coop-gold/50 text-right shrink-0">
+                            <span class="block text-[10px] uppercase tracking-wider text-coop-goldLight font-semibold">No. Baucar Automatik</span>
+                            <span id="v-docNo-display" class="font-mono font-bold text-lg">KOOP-IKBN-P0002</span>
+                        </div>
+                    </div>
+
+                    <form id="voucher-form" onsubmit="saveVoucher(event)" class="p-6 space-y-6">
+                        <input type="hidden" id="v-docNo">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Penerima / Pembekal *</label>
+                                <input type="text" id="v-payee" required placeholder="Contoh: Pengerusi KESKIP (IKBN Pekan)" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">No. Telefon / WhatsApp</label>
+                                <input type="text" id="v-phone" placeholder="Contoh: 0123456789" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Emel Penerima</label>
+                                <input type="email" id="v-email" placeholder="Contoh: keskip@ikbnpekan.edu.my" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tarikh Baucar *</label>
+                                <input type="date" id="v-date" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kaedah Bayaran *</label>
+                                <select id="v-method" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none bg-white">
+                                    <option value="Online (Pindahan Bank)">Online (Pindahan Bank)</option>
+                                    <option value="Tunai">Tunai</option>
+                                    <option value="Cek">Cek</option>
+                                    <option value="DuitNow QR">DuitNow QR</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">No. Rujukan Bank / Cek</label>
+                                <input type="text" id="v-ref" placeholder="Contoh: RHB-20250715-001" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Perkara / Tajuk Tuntutan *</label>
+                                <input type="text" id="v-title" required placeholder="Contoh: Membekal Pakaian Tshirt & Seluar Pelajar IKBN Pekan" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Alamat Penerima (Pilihan)</label>
+                                <input type="text" id="v-address" placeholder="IKBN Pekan, Pahang" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Jadual Item Dinamik -->
+                        <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                            <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+                                <h3 class="text-sm font-bold text-slate-800">Butiran Item Tuntutan</h3>
+                                <button type="button" onclick="addVoucherItemRow()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-coop-primary hover:bg-coop-dark text-white text-xs font-semibold rounded-lg transition">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Item
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50/50 border-b border-slate-200">
+                                            <th class="px-4 py-2.5 font-semibold w-1/2">Perkara / Penerangan</th>
+                                            <th class="px-4 py-2.5 font-semibold w-28 text-center">Kuantiti</th>
+                                            <th class="px-4 py-2.5 font-semibold w-36 text-right">Harga/Unit (RM)</th>
+                                            <th class="px-4 py-2.5 font-semibold w-36 text-right">Jumlah (RM)</th>
+                                            <th class="px-4 py-2.5 font-semibold w-14 text-center">Padam</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="v-items-body" class="divide-y divide-slate-100"></tbody>
+                                    <tfoot>
+                                        <tr class="bg-emerald-50/60 border-t border-emerald-200">
+                                            <td colspan="3" class="px-4 py-3 text-right text-sm font-bold text-slate-800">JUMLAH KESELURUHAN:</td>
+                                            <td class="px-4 py-3 text-right text-base font-extrabold text-coop-primary" id="v-total-display">RM 0.00</td>
+                                            <td></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Bahagian Pengesahan -->
+                        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">Bahagian Pengesahan & Kelulusan</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pegawai Pengesah</label>
+                                    <input type="text" id="v-approver-name" value="Bendahari Koperasi IKBN Pekan" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-coop-primary">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Jawatan</label>
+                                    <select id="v-approver-role" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-coop-primary">
+                                        <option value="Bendahari">Bendahari</option>
+                                        <option value="Pengerusi">Pengerusi</option>
+                                        <option value="Timbalan Pengerusi">Timbalan Pengerusi</option>
+                                        <option value="Setiausaha">Setiausaha</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tarikh Kelulusan</label>
+                                    <input type="date" id="v-approver-date" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-coop-primary">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Suis Paparan Tandatangan & Cop -->
+                        <div class="bg-amber-50/60 border border-amber-200 rounded-xl p-4 flex flex-wrap items-center gap-6">
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-800">
+                                <input type="checkbox" id="v-show-sig" checked class="w-4 h-4 rounded text-coop-primary focus:ring-coop-primary">
+                                <span>Papar Tandatangan Digital</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-800">
+                                <input type="checkbox" id="v-show-stamp" checked class="w-4 h-4 rounded text-coop-primary focus:ring-coop-primary">
+                                <span>Papar Cop Rasmi Koperasi</span>
+                            </label>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+                            <button type="button" onclick="resetVoucherForm()" class="px-5 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Set Semula</button>
+                            <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-coop-dark bg-coop-gold hover:bg-coop-goldLight rounded-xl transition shadow-md">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                Simpan & Jana Baucar Bayaran
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- TAB 4: REKOD & ARKIB TRANSAKSI -->
+            <section id="tab-records" class="tab-content hidden space-y-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                    <div class="flex flex-col sm:flex-row gap-3 flex-1">
+                        <div class="relative flex-1 max-w-md">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="filter-search" oninput="renderRecords()" placeholder="Cari nama, no. baucar/resit, rujukan..." class="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none">
+                        </div>
+                        <select id="filter-type" onchange="renderRecords()" class="px-4 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-coop-primary outline-none">
+                            <option value="all">Semua Transaksi</option>
+                            <option value="receipt">Resit Rasmi Sahaja</option>
+                            <option value="voucher">Baucar Bayaran Sahaja</option>
+                        </select>
+                    </div>
+                    <button onclick="exportToCSV()" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-coop-dark hover:bg-coop-primary text-white text-xs font-semibold rounded-xl transition shadow-sm border border-coop-gold/40">
+                        <i data-lucide="download" class="w-4 h-4 text-coop-goldLight"></i>
+                        Eksport CSV (Excel)
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                                    <th class="px-5 py-3 font-semibold">No. Dokumen</th>
+                                    <th class="px-5 py-3 font-semibold">Jenis</th>
+                                    <th class="px-5 py-3 font-semibold">Tarikh</th>
+                                    <th class="px-5 py-3 font-semibold">Nama / Penerima</th>
+                                    <th class="px-5 py-3 font-semibold">Butiran / Rujukan</th>
+                                    <th class="px-5 py-3 font-semibold text-right">Jumlah (RM)</th>
+                                    <th class="px-5 py-3 font-semibold text-center">Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="records-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: TETAPAN (LOGO, TANDATANGAN DIGITAL & COP RASMI) -->
+            <section id="tab-settings" class="tab-content hidden space-y-6">
+                <!-- 1. Logo Koperasi Rasmi -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 bg-coop-dark text-white border-b-2 border-coop-gold flex items-center gap-2">
+                        <i data-lucide="image" class="w-5 h-5 text-coop-goldLight"></i>
+                        <h3 class="font-bold text-sm sm:text-base">1. Logo Koperasi Rasmi</h3>
+                    </div>
+                    <div class="p-6 flex flex-col sm:flex-row items-center gap-6">
+                        <div class="w-28 h-28 rounded-full overflow-hidden border-4 border-coop-gold shadow-lg bg-black shrink-0 coop-logo-slot"></div>
+                        <div class="space-y-3 flex-1 text-center sm:text-left">
+                            <p class="text-sm text-slate-600">Secara lalai, sistem menggunakan <strong>Logo Bulat Emas & Hitam</strong> Koperasi IKBN Pekan Berhad (C-3-1067). Anda juga boleh memuat naik fail imej logo rasmi sendiri (PNG/JPG) untuk menggantikannya.</p>
+                            <div class="flex flex-wrap justify-center sm:justify-start gap-2.5">
+                                <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-coop-primary hover:bg-coop-dark text-white text-xs font-bold rounded-xl transition">
+                                    <i data-lucide="upload" class="w-4 h-4"></i> Muat Naik Logo
+                                    <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'logo')">
+                                </label>
+                                <button type="button" onclick="resetAsset('logo')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">
+                                    Guna Logo Lalai (SVG Emas)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Tandatangan Digital Penerima -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 bg-coop-dark text-white border-b-2 border-coop-gold flex items-center gap-2">
+                        <i data-lucide="pen-tool" class="w-5 h-5 text-coop-goldLight"></i>
+                        <h3 class="font-bold text-sm sm:text-base">2. Tandatangan Digital Penerima</h3>
+                    </div>
+                    <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Pilihan A: Pad Lukis Canvas -->
+                        <div class="space-y-3">
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-coop-primary">Pilihan A: Lukis Tandatangan (Tetikus / Jari)</h4>
+                            <div class="border-2 border-dashed border-slate-300 rounded-2xl overflow-hidden bg-slate-50">
+                                <canvas id="sig-canvas" class="w-full h-44 block"></canvas>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="saveCanvasSignature()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-coop-primary hover:bg-coop-dark text-white text-xs font-bold rounded-xl transition">
+                                    <i data-lucide="check" class="w-4 h-4"></i> Simpan Tandatangan
+                                </button>
+                                <button type="button" onclick="clearCanvas()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">
+                                    Padam Kanvas
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Pilihan B: Muat Naik & Pratonton Semasa -->
+                        <div class="space-y-4">
+                            <div>
+                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-coop-primary mb-2">Pilihan B: Muat Naik Gambar Tandatangan (PNG/JPG)</h4>
+                                <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold rounded-xl transition">
+                                    <i data-lucide="upload" class="w-4 h-4"></i> Pilih Fail Tandatangan
+                                    <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'signature')">
+                                </label>
+                            </div>
+                            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-bold text-slate-600">Pratonton Tandatangan Disimpan:</span>
+                                    <button type="button" onclick="resetAsset('signature')" class="text-[11px] font-semibold text-rose-600 hover:underline">Buang</button>
+                                </div>
+                                <div id="settings-sig-preview" class="h-24 flex items-center justify-center bg-white rounded-xl border border-slate-200 text-xs text-slate-400">
+                                    Tiada tandatangan disimpan.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Cop Rasmi Koperasi -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 bg-coop-dark text-white border-b-2 border-coop-gold flex items-center gap-2">
+                        <i data-lucide="stamp" class="w-5 h-5 text-coop-goldLight"></i>
+                        <h3 class="font-bold text-sm sm:text-base">3. Cop Rasmi Koperasi</h3>
+                    </div>
+                    <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
+                        <div class="space-y-4">
+                            <p class="text-sm text-slate-600">Anda boleh memuat naik imej cop rasmi koperasi (PNG lutsinar digalakkan) atau menggunakan <strong>Cop Rasmi Digital Automatik</strong> yang sedia ada.</p>
+                            <div class="flex flex-wrap gap-2.5">
+                                <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-coop-primary hover:bg-coop-dark text-white text-xs font-bold rounded-xl transition">
+                                    <i data-lucide="upload" class="w-4 h-4"></i> Muat Naik Imej Cop
+                                    <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'stamp')">
+                                </label>
+                                <button type="button" onclick="resetAsset('stamp')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">
+                                    Guna Cop Digital Automatik
+                                </button>
+                            </div>
+                        </div>
+                        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col items-center">
+                            <span class="text-xs font-bold text-slate-600 mb-3 self-start">Pratonton Cop Rasmi:</span>
+                            <div id="settings-stamp-preview" class="h-32 flex items-center justify-center"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Sambungan Google Sheets (Cloud Sync) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 bg-coop-dark text-white border-b-2 border-coop-gold flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="sheet" class="w-5 h-5 text-coop-goldLight"></i>
+                            <h3 class="font-bold text-sm sm:text-base">4. Sambungan Google Sheets (Nombor Siri & Rekod Pusat)</h3>
+                        </div>
+                        <span id="gs-settings-status" class="text-xs font-semibold text-coop-goldLight">Menunggu</span>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <p class="text-sm text-slate-600">URL Web App Google Apps Script anda sudah diisikan secara lalai. Jika anda membuat <em>deployment</em> baharu, tampal URL baharu di bawah dan klik <strong>Simpan & Uji</strong>.</p>
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <input type="url" id="gs-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3.5 py-2.5 text-xs font-mono rounded-xl border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none">
+                            <button type="button" onclick="saveGsSettingsFromUI()" class="px-4 py-2.5 bg-coop-primary hover:bg-coop-dark text-white text-xs font-bold rounded-xl transition">Simpan & Uji</button>
+                            <button type="button" onclick="syncFromGoogleSheets(false)" class="px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold rounded-xl transition">Tarik Rekod</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- MODAL PRATONTON DOKUMEN RASMI (CETAK / WHATSAPP / EMEL) -->
+    <div id="preview-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[95vh] flex flex-col overflow-hidden">
+            <!-- Modal Header (Tidak Dicetak) -->
+            <div class="px-5 py-4 bg-coop-dark text-white flex flex-wrap items-center justify-between gap-3 border-b-2 border-coop-gold no-print">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-5 h-5 text-coop-goldLight"></i>
+                    <h3 id="preview-modal-title" class="font-bold text-sm sm:text-base">Pratonton Dokumen Rasmi</h3>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-whatsapp" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl transition">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+                    </button>
+                    <button id="btn-email" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold rounded-xl transition">
+                        <i data-lucide="mail" class="w-4 h-4"></i> Emel
+                    </button>
+                    <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-coop-gold text-coop-dark hover:bg-coop-goldLight text-xs font-bold rounded-xl transition">
+                        <i data-lucide="printer" class="w-4 h-4"></i> Cetak / PDF
+                    </button>
+                    <button onclick="closePreviewModal()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" aria-label="Tutup">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bar Kawalan Suis Pada Pratonton -->
+            <div class="px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center gap-5 text-xs no-print">
+                <span class="font-bold text-amber-900">Paparan Dokumen:</span>
+                <label class="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-800">
+                    <input type="checkbox" id="preview-toggle-sig" onchange="rerenderCurrentPreview()" class="rounded text-coop-primary">
+                    Tandatangan Digital
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-800">
+                    <input type="checkbox" id="preview-toggle-stamp" onchange="rerenderCurrentPreview()" class="rounded text-coop-primary">
+                    Cop Rasmi Koperasi
+                </label>
+            </div>
+
+            <!-- Kawasan Dokumen Boleh Cetak -->
+            <div class="overflow-y-auto p-4 sm:p-8 bg-slate-100 flex-1">
+                <div id="print-area" class="bg-white p-6 sm:p-10 rounded-xl shadow-sm border border-slate-200 max-w-3xl mx-auto text-slate-900"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // KONSTANTA, KUNCI PENYIMPANAN & DATA CONTOH AWAL
+        // ============================================================
+        const STORAGE_KEY = 'koperasi_ikbn_pekan_records_v2';
+        const ASSETS_KEY  = 'koperasi_ikbn_pekan_assets_v1';
+
+        const COOP_INFO = {
+            name: 'KOPERASI IKBN PEKAN BERHAD (C-3-1067)',
+            tagline: 'KOPERASI PENJANA PROFESIONAL TERUNGGUL',
+            address: 'KM 55, Jalan Kuantan-Segamat, 26650 Paloh Hinai, Pekan, Pahang Darul Makmur',
+            tel: '09-451 4888',
+            fax: '09-451 4999'
+        };
+
+        // Logo SVG Emas & Hitam Lalai (Menyerupai logo rasmi Koperasi IKBN Pekan Berhad)
+        const DEFAULT_LOGO_SVG = `
+            <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                <defs>
+                    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#f7e08a"/>
+                        <stop offset="50%" stop-color="#d4af37"/>
+                        <stop offset="100%" stop-color="#9e7c1c"/>
+                    </linearGradient>
+                    <path id="topArc" d="M 28,100 A 72,72 0 1,1 172,100" />
+                    <path id="botArc" d="M 176,102 A 76,76 0 1,1 24,102" />
+                </defs>
+                <circle cx="100" cy="100" r="98" fill="#0a0a0a" stroke="url(#goldGrad)" stroke-width="5"/>
+                <circle cx="100" cy="100" r="88" fill="none" stroke="url(#goldGrad)" stroke-width="1.5" stroke-dasharray="3 2"/>
+                <text fill="url(#goldGrad)" font-size="13.5" font-weight="800" font-family="Inter, sans-serif" letter-spacing="1.2">
+                    <textPath href="#topArc" startOffset="50%" text-anchor="middle">KOPERASI IKBN PEKAN BERHAD</textPath>
+                </text>
+                <text x="100" y="106" text-anchor="middle" fill="url(#goldGrad)" font-size="44" font-weight="900" font-family="Inter, sans-serif" letter-spacing="-1">KOOP</text>
+                <rect x="64" y="114" width="72" height="16" rx="4" fill="url(#goldGrad)"/>
+                <text x="100" y="126" text-anchor="middle" fill="#0a0a0a" font-size="10.5" font-weight="800" font-family="Inter, sans-serif">C-3-1067</text>
+                <text fill="url(#goldGrad)" font-size="7.8" font-weight="700" font-family="Inter, sans-serif" letter-spacing="0.4">
+                    <textPath href="#botArc" startOffset="50%" text-anchor="middle">KOPERASI PENJANA PROFESIONAL TERUNGGUL</textPath>
+                </text>
+            </svg>
+        `;
+
+        // Penjana Cop Rasmi Digital SVG Automatik
+        function generateDigitalStampSVG(statusText = 'TELAH DITERIMA') {
+            return `
+                <svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" class="w-28 h-28 opacity-90 -rotate-12 select-none">
+                    <defs>
+                        <path id="stTop" d="M 22,80 A 58,58 0 1,1 138,80"/>
+                        <path id="stBot" d="M 140,82 A 60,60 0 1,1 20,82"/>
+                    </defs>
+                    <circle cx="80" cy="80" r="74" fill="none" stroke="#0b4a39" stroke-width="3.5"/>
+                    <circle cx="80" cy="80" r="68" fill="none" stroke="#0b4a39" stroke-width="1.2"/>
+                    <text fill="#0b4a39" font-size="9.5" font-weight="800" font-family="Inter, sans-serif" letter-spacing="0.6">
+                        <textPath href="#stTop" startOffset="50%" text-anchor="middle">KOPERASI IKBN PEKAN BERHAD</textPath>
+                    </text>
+                    <rect x="24" y="64" width="112" height="24" rx="3" fill="none" stroke="#0b4a39" stroke-width="2"/>
+                    <text x="80" y="80" text-anchor="middle" fill="#0b4a39" font-size="11" font-weight="900" font-family="Inter, sans-serif">${statusText}</text>
+                    <text x="80" y="102" text-anchor="middle" fill="#0b4a39" font-size="9.5" font-weight="800" font-family="Inter, sans-serif">C-3-1067</text>
+                    <text fill="#0b4a39" font-size="8.2" font-weight="700" font-family="Inter, sans-serif">
+                        <textPath href="#stBot" startOffset="50%" text-anchor="middle">• PALOH HINAI, PEKAN, PAHANG •</textPath>
+                    </text>
+                </svg>
+            `;
+        }
+
+        const DEFAULT_RECORDS = [
+            {
+                id: 'v-001',
+                type: 'voucher',
+                docNo: 'KOOP-IKBN-P0001',
+                date: '2025-07-01',
+                payee: 'Pengerusi KESKIP (IKBN Pekan)',
+                address: 'IKBN Pekan, KM 55, Jalan Kuantan-Segamat, 26650 Paloh Hinai, Pekan',
+                phone: '0199123456',
+                email: 'keskip@ikbnpekan.edu.my',
+                title: 'Membekal Pakaian Tshirt & Seluar Pelajar IKBN Pekan',
+                method: 'Online (Pindahan Bank)',
+                ref: 'KESKIP-TSHIRT-2025',
+                items: [
+                    { desc: 'Collar Tshirt Short Sleeve (Saiz S - 2XL)', qty: 44, price: 35.00 },
+                    { desc: 'Collar Tshirt Short Sleeve (Saiz 3XL)', qty: 16, price: 38.00 },
+                    { desc: 'Collar Tshirt Short Sleeve (Saiz 4XL)', qty: 20, price: 40.00 },
+                    { desc: 'Collar Tshirt Short Sleeve (Saiz 5XL)', qty: 5, price: 42.00 },
+                    { desc: 'Collar Tshirt Short Sleeve (Saiz 6XL)', qty: 1, price: 43.00 },
+                    { desc: 'Collar Tshirt Long Sleeve (Saiz S - 2XL)', qty: 22, price: 39.00 },
+                    { desc: 'Collar Tshirt Long Sleeve (Saiz 3XL)', qty: 2, price: 41.00 },
+                    { desc: 'Seluar Kargoo 6 Poket (Saiz 34)', qty: 1, price: 62.00 },
+                    { desc: 'Seluar Kargoo 6 Poket (Saiz 36)', qty: 4, price: 62.00 }
+                ],
+                total: 4451.00,
+                approverName: 'Bendahari Koperasi IKBN Pekan',
+                approverRole: 'Bendahari',
+                approverDate: '2025-07-01',
+                showSig: true,
+                showStamp: true
+            },
+            {
+                id: 'r-0994',
+                type: 'receipt',
+                docNo: '0994',
+                date: '2025-06-26',
+                payer: 'MUHAMMAD AMIN B. JAAFAR',
+                contact: '013-9876543',
+                email: 'amin.jaafar@email.com',
+                purpose: 'AHLI BARU (BAJU KORPORAT)',
+                method: 'Tunai',
+                ref: '',
+                workshop: '',
+                total: 70.00,
+                notes: 'BAYARAN PENDAFTARAN PELAJAR',
+                showSig: true,
+                showStamp: true
+            },
+            {
+                id: 'r-0995',
+                type: 'receipt',
+                docNo: '0995',
+                date: '2025-07-09',
+                payer: 'ANISAH',
+                contact: '012-3456789',
+                email: 'anisah@email.com',
+                purpose: 'Bayaran Modal Syer',
+                method: 'Online',
+                ref: '20250709RHBBMYKL030OQR59884653',
+                workshop: '',
+                total: 52.00,
+                notes: 'anisah payment koop ikbn pekan (DuitNow QR)',
+                showSig: true,
+                showStamp: true
+            }
+        ];
+
+        let records = [];
+        let assets = { logo: null, signature: null, stamp: null };
+        let currentPreviewId = null;
+
+        // ============================================================
+        // UTILITI FORMAT & NOMBOR KE PERKATAAN (BAHASA MELAYU)
+        // ============================================================
+        function formatRM(num) {
+            return 'RM ' + Number(num || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatDateMY(isoDate) {
+            if (!isoDate) return '-';
+            const [y, m, d] = isoDate.split('-');
+            const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+            return `${d} ${months[parseInt(m, 10) - 1] || m} ${y}`;
+        }
+
+        function numberToMalayWords(num) {
+            num = Number(num || 0);
+            if (isNaN(num) || num <= 0) return 'SIFAR RINGGIT MALAYSIA SAHAJA';
+            const ones = ['', 'SATU', 'DUA', 'TIGA', 'EMPAT', 'LIMA', 'ENAM', 'TUJUH', 'LAPAN', 'SEMBILAN', 'SEPULUH', 'SEBELAS'];
+
+            function convertChunk(n) {
+                if (n === 0) return '';
+                if (n < 12) return ones[n];
+                if (n < 20) return ones[n - 10] + ' BELAS';
+                if (n < 100) return ones[Math.floor(n / 10)] + ' PULUH' + (n % 10 ? ' ' + ones[n % 10] : '');
+                if (n < 200) return 'SERATUS' + (n % 100 ? ' ' + convertChunk(n % 100) : '');
+                return ones[Math.floor(n / 100)] + ' RATUS' + (n % 100 ? ' ' + convertChunk(n % 100) : '');
+            }
+
+            function convertInteger(n) {
+                if (n === 0) return 'SIFAR';
+                let words = '';
+                if (n >= 1000000) {
+                    words += convertChunk(Math.floor(n / 1000000)) + ' JUTA ';
+                    n %= 1000000;
+                }
+                if (n >= 1000) {
+                    const ribu = Math.floor(n / 1000);
+                    words += (ribu === 1 ? 'SERIBU ' : convertChunk(ribu) + ' RIBU ');
+                    n %= 1000;
+                }
+                if (n > 0) words += convertChunk(n);
+                return words.trim();
+            }
+
+            const whole = Math.floor(num);
+            const sen = Math.round((num - whole) * 100);
+            let result = convertInteger(whole) + ' RINGGIT MALAYSIA';
+            if (sen > 0) result += ' DAN ' + convertInteger(sen) + ' SEN';
+            return result + ' SAHAJA';
+        }
+
+        function formatPhoneForWhatsApp(phone) {
+            if (!phone) return '';
+            let clean = phone.replace(/[^0-9]/g, '');
+            if (clean.startsWith('0')) clean = '60' + clean.substring(1);
+            return clean;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const bg = type === 'success' ? 'bg-coop-primary' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
+            const toast = document.createElement('div');
+            toast.className = `${bg} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 border border-white/20 pointer-events-auto transition-all duration-300`;
+            toast.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle' : 'info'}" class="w-4 h-4 text-coop-goldLight"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ============================================================
+        // LOCALSTORAGE (REKOD & ASET LOGO/TANDATANGAN/COP)
+        // ============================================================
+        function loadAllData() {
+            try {
+                const rawRec = localStorage.getItem(STORAGE_KEY);
+                records = rawRec ? JSON.parse(rawRec) : [...DEFAULT_RECORDS];
+                if (!rawRec) saveRecords();
+
+                const rawAssets = localStorage.getItem(ASSETS_KEY);
+                if (rawAssets) assets = { ...assets, ...JSON.parse(rawAssets) };
+            } catch (e) {
+                records = [...DEFAULT_RECORDS];
+            }
+        }
+
+        function saveRecords() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }
+            catch (e) { showToast('Gagal menyimpan rekod ke pelayar.', 'error'); }
+        }
+
+        function saveAssets() {
+            try { localStorage.setItem(ASSETS_KEY, JSON.stringify(assets)); }
+            catch (e) { showToast('Fail imej terlalu besar untuk disimpan di pelayar.', 'error'); }
+        }
+
+        function getLogoHTML() {
+            return assets.logo
+                ? `<img src="${assets.logo}" alt="Logo Koperasi" class="w-full h-full object-cover">`
+                : DEFAULT_LOGO_SVG;
+        }
+
+        function applyLogoEverywhere() {
+            document.querySelectorAll('.coop-logo-slot').forEach(el => {
+                el.innerHTML = getLogoHTML();
+            });
+        }
+
+        function renderSettingsPreviews() {
+            const sigBox = document.getElementById('settings-sig-preview');
+            sigBox.innerHTML = assets.signature
+                ? `<img src="${assets.signature}" alt="Tandatangan Digital" class="max-h-20 object-contain">`
+                : '<span class="text-xs text-slate-400">Tiada tandatangan disimpan. Lukis di kanvas atau muat naik imej.</span>';
+
+            const stampBox = document.getElementById('settings-stamp-preview');
+            stampBox.innerHTML = assets.stamp
+                ? `<img src="${assets.stamp}" alt="Cop Rasmi" class="max-h-28 object-contain opacity-90">`
+                : generateDigitalStampSVG('TELAH DITERIMA');
+        }
+
+        function handleImageUpload(event, key) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                assets[key] = e.target.result;
+                saveAssets();
+                if (key === 'logo') applyLogoEverywhere();
+                renderSettingsPreviews();
+                showToast(`${key === 'logo' ? 'Logo' : key === 'signature' ? 'Tandatangan' : 'Cop Rasmi'} berjaya dikemas kini!`);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetAsset(key) {
+            assets[key] = null;
+            saveAssets();
+            if (key === 'logo') applyLogoEverywhere();
+            renderSettingsPreviews();
+            showToast(`${key === 'logo' ? 'Logo lalai' : key === 'signature' ? 'Tandatangan dibuang' : 'Cop digital automatik'} diaktifkan.`);
+        }
+
+        // ============================================================
+        // PAD LUKIS TANDATANGAN (HTML5 CANVAS - TETIKUS & SENTUHAN)
+        // ============================================================
+        let sigCtx, isDrawing = false;
+        function initSignatureCanvas() {
+            const canvas = document.getElementById('sig-canvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width || 400;
+            canvas.height = rect.height || 176;
+            sigCtx = canvas.getContext('2d');
+            sigCtx.strokeStyle = '#0f172a';
+            sigCtx.lineWidth = 2.5;
+            sigCtx.lineCap = 'round';
+            sigCtx.lineJoin = 'round';
+
+            function getPos(e) {
+                const r = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: clientX - r.left, y: clientY - r.top };
+            }
+
+            const start = (e) => {
+                e.preventDefault();
+                isDrawing = true;
+                const p = getPos(e);
+                sigCtx.beginPath();
+                sigCtx.moveTo(p.x, p.y);
+            };
+            const move = (e) => {
+                if (!isDrawing) return;
+                e.preventDefault();
+                const p = getPos(e);
+                sigCtx.lineTo(p.x, p.y);
+                sigCtx.stroke();
+            };
+            const end = () => { isDrawing = false; };
+
+            canvas.addEventListener('mousedown', start);
+            canvas.addEventListener('mousemove', move);
+            window.addEventListener('mouseup', end);
+            canvas.addEventListener('touchstart', start, { passive: false });
+            canvas.addEventListener('touchmove', move, { passive: false });
+            canvas.addEventListener('touchend', end);
+        }
+
+        function clearCanvas() {
+            const canvas = document.getElementById('sig-canvas');
+            if (sigCtx && canvas) sigCtx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function saveCanvasSignature() {
+            const canvas = document.getElementById('sig-canvas');
+            if (!canvas) return;
+            assets.signature = canvas.toDataURL('image/png');
+            saveAssets();
+            renderSettingsPreviews();
+            showToast('Tandatangan digital berjaya disimpan!');
+        }
+
+        // ============================================================
+        // NAVIGASI & PENJANAAN NOMBOR UNIK
+        // ============================================================
+        function generateNextVoucherNo() {
+            if (gsServerNextNos && gsServerNextNos.baucar) {
+                return String(gsServerNextNos.baucar);
+            }
+            let maxNum = 0;
+            records.filter(r => r.type === 'voucher').forEach(v => {
+                const m = String(v.docNo).match(/(\d+)$/);
+                if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+            });
+            return 'KOOP-IKBN-P' + String(maxNum + 1).padStart(4, '0');
+        }
+
+        function generateNextReceiptNo() {
+            if (gsServerNextNos && gsServerNextNos.resit) {
+                return String(gsServerNextNos.resit);
+            }
+            let maxNum = 994;
+            records.filter(r => r.type === 'receipt').forEach(r => {
+                const m = String(r.docNo).match(/(\d+)$/);
+                if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+            });
+            return String(maxNum + 1).padStart(4, '0');
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-backdrop').classList.toggle('hidden');
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabName).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all bg-coop-gold text-coop-dark shadow-sm';
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-200 hover:bg-white/10 hover:text-white';
+                }
+            });
+
+            const titles = {
+                dashboard: ['Papan Pemuka', 'Ringkasan kewangan Koperasi IKBN Pekan Berhad (C-3-1067)'],
+                receipt: ['Resit Rasmi', '5 ruangan utama dengan auto-fill jumlah & tandatangan digital'],
+                voucher: ['Baucar Bayaran', 'Cipta tuntutan dan baucar bayaran keluar dengan nombor unik'],
+                records: ['Rekod & Arkib Transaksi', 'Senarai penuh semua baucar bayaran dan resit rasmi tersimpan'],
+                settings: ['Tetapan Rasmi', 'Urus Logo Koperasi, Tandatangan Digital & Cop Rasmi']
+            };
+            document.getElementById('page-title').textContent = titles[tabName][0];
+            document.getElementById('page-subtitle').textContent = titles[tabName][1];
+
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('sidebar-backdrop').classList.add('hidden');
+            }
+
+            if (tabName === 'dashboard') renderDashboard();
+            if (tabName === 'records') renderRecords();
+            if (tabName === 'settings') {
+                renderSettingsPreviews();
+                initGsSettingsUI();
+                setTimeout(initSignatureCanvas, 50);
+            }
+            updateNextDocDisplays();
+        }
+
+        function updateNextDocDisplays() {
+            const nextV = generateNextVoucherNo();
+            const nextR = generateNextReceiptNo();
+            document.getElementById('v-docNo').value = nextV;
+            document.getElementById('v-docNo-display').textContent = nextV;
+            document.getElementById('r-docNo').value = nextR;
+            document.getElementById('r-docNo-display').textContent = nextR;
+        }
+
+        // ============================================================
+        // PAPAN PEMUKA
+        // ============================================================
+        function renderDashboard() {
+            const receipts = records.filter(r => r.type === 'receipt');
+            const vouchers = records.filter(r => r.type === 'voucher');
+            const totalReceipts = receipts.reduce((s, r) => s + Number(r.total || 0), 0);
+            const totalVouchers = vouchers.reduce((s, v) => s + Number(v.total || 0), 0);
+
+            document.getElementById('stat-receipts').textContent = formatRM(totalReceipts);
+            document.getElementById('stat-receipts-count').textContent = `${receipts.length} Resit Rasmi`;
+            document.getElementById('stat-vouchers').textContent = formatRM(totalVouchers);
+            document.getElementById('stat-vouchers-count').textContent = `${vouchers.length} Baucar Bayaran`;
+            document.getElementById('stat-balance').textContent = formatRM(totalReceipts - totalVouchers);
+            document.getElementById('stat-total-tx').textContent = records.length;
+
+            const recent = [...records].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6);
+            const tbody = document.getElementById('dashboard-recent-body');
+            if (recent.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">Tiada transaksi direkodkan lagi.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = recent.map(item => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-5 py-3.5 font-mono text-xs font-bold text-slate-800">${item.docNo}</td>
+                    <td class="px-5 py-3.5">
+                        ${item.type === 'receipt'
+                            ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-coop-primary">Resit Rasmi</span>'
+                            : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800">Baucar Bayaran</span>'}
+                    </td>
+                    <td class="px-5 py-3.5 text-xs text-slate-600 whitespace-nowrap">${formatDateMY(item.date)}</td>
+                    <td class="px-5 py-3.5 font-medium text-slate-900">${item.type === 'receipt' ? item.payer : item.payee}</td>
+                    <td class="px-5 py-3.5 text-xs text-slate-600">${item.method || '-'}</td>
+                    <td class="px-5 py-3.5 text-right font-bold ${item.type === 'receipt' ? 'text-coop-primary' : 'text-rose-600'} whitespace-nowrap">
+                        ${item.type === 'receipt' ? '+' : '-'} ${formatRM(item.total)}
+                    </td>
+                    <td class="px-5 py-3.5 text-center">
+                        <button onclick="openPreview('${item.id}')" class="px-3 py-1.5 bg-slate-100 hover:bg-coop-primary hover:text-white text-slate-700 rounded-lg text-xs font-semibold transition">
+                            Lihat
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // ============================================================
+        // BORANG RESIT RASMI (5 RUANGAN & AUTO-FILL)
+        // ============================================================
+        function setPurpose(text) {
+            document.getElementById('r-purpose').value = text;
+            updateReceiptLiveSummary();
+        }
+
+        function toggleOnlineRef() {
+            const selected = document.querySelector('input[name="r-method-radio"]:checked')?.value;
+            const wrap = document.getElementById('r-online-ref-wrap');
+            if (selected === 'Online') wrap.classList.remove('hidden');
+            else wrap.classList.add('hidden');
+        }
+
+        function updateReceiptLiveSummary() {
+            const val = parseFloat(document.getElementById('r-amount').value) || 0;
+            document.getElementById('r-autofill-total').textContent = formatRM(val);
+            document.getElementById('r-amount-words').textContent = numberToMalayWords(val);
+        }
+
+        function resetReceiptForm() {
+            document.getElementById('receipt-form').reset();
+            document.getElementById('r-date').value = new Date().toISOString().split('T')[0];
+            toggleOnlineRef();
+            updateReceiptLiveSummary();
+            updateNextDocDisplays();
+        }
+
+        function saveReceipt(e) {
+            e.preventDefault();
+            const total = parseFloat(document.getElementById('r-amount').value) || 0;
+            if (total <= 0) {
+                showToast('Jumlah bayaran mestilah lebih daripada RM 0.00.', 'error');
+                return;
+            }
+            const method = document.querySelector('input[name="r-method-radio"]:checked')?.value || 'Tunai';
+            const newRecord = {
+                id: 'r-' + Date.now(),
+                type: 'receipt',
+                docNo: generateNextReceiptNo(),
+                date: document.getElementById('r-date').value,
+                payer: document.getElementById('r-payer').value.trim().toUpperCase(),
+                contact: document.getElementById('r-contact').value.trim(),
+                email: document.getElementById('r-email').value.trim(),
+                purpose: document.getElementById('r-purpose').value.trim(),
+                method: method,
+                ref: method === 'Online' ? document.getElementById('r-ref').value.trim() : '',
+                workshop: document.getElementById('r-workshop').value,
+                total,
+                notes: document.getElementById('r-notes').value.trim(),
+                showSig: document.getElementById('r-show-sig').checked,
+                showStamp: document.getElementById('r-show-stamp').checked
+            };
+
+            records.unshift(newRecord);
+            saveRecords();
+            pushRecordToGoogleSheets(newRecord);
+            showToast(`Resit Rasmi ${newRecord.docNo} berjaya disimpan!`);
+            resetReceiptForm();
+            renderDashboard();
+            openPreview(newRecord.id);
+        }
+
+        // ============================================================
+        // BORANG BAUCAR BAYARAN
+        // ============================================================
+        function addVoucherItemRow(desc = '', qty = 1, price = '') {
+            const tbody = document.getElementById('v-items-body');
+            const tr = document.createElement('tr');
+            tr.className = 'v-item-row';
+            tr.innerHTML = `
+                <td class="px-4 py-2.5"><input type="text" required value="${desc}" placeholder="Nama item / perkhidmatan" class="v-item-desc w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none"></td>
+                <td class="px-4 py-2.5"><input type="number" min="1" step="1" required value="${qty}" oninput="calcVoucherTotal()" class="v-item-qty w-full px-3 py-1.5 text-sm text-center rounded-lg border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none"></td>
+                <td class="px-4 py-2.5"><input type="number" min="0" step="0.01" required value="${price}" placeholder="0.00" oninput="calcVoucherTotal()" class="v-item-price w-full px-3 py-1.5 text-sm text-right rounded-lg border border-slate-300 focus:ring-2 focus:ring-coop-primary outline-none"></td>
+                <td class="px-4 py-2.5 text-right font-semibold text-sm text-slate-800 v-item-subtotal">RM 0.00</td>
+                <td class="px-4 py-2.5 text-center"><button type="button" onclick="removeVoucherItemRow(this)" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>
+            `;
+            tbody.appendChild(tr);
+            lucide.createIcons();
+            calcVoucherTotal();
+        }
+
+        function removeVoucherItemRow(btn) {
+            if (document.querySelectorAll('.v-item-row').length <= 1) {
+                showToast('Sekurang-kurangnya satu item diperlukan.', 'error');
+                return;
+            }
+            btn.closest('tr').remove();
+            calcVoucherTotal();
+        }
+
+        function calcVoucherTotal() {
+            let grandTotal = 0;
+            document.querySelectorAll('.v-item-row').forEach(row => {
+                const qty = parseFloat(row.querySelector('.v-item-qty').value) || 0;
+                const price = parseFloat(row.querySelector('.v-item-price').value) || 0;
+                const sub = qty * price;
+                grandTotal += sub;
+                row.querySelector('.v-item-subtotal').textContent = formatRM(sub);
+            });
+            document.getElementById('v-total-display').textContent = formatRM(grandTotal);
+            return grandTotal;
+        }
+
+        function resetVoucherForm() {
+            document.getElementById('voucher-form').reset();
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('v-date').value = today;
+            document.getElementById('v-approver-date').value = today;
+            document.getElementById('v-items-body').innerHTML = '';
+            addVoucherItemRow();
+            updateNextDocDisplays();
+        }
+
+        function saveVoucher(e) {
+            e.preventDefault();
+            const items = [];
+            document.querySelectorAll('.v-item-row').forEach(row => {
+                const desc = row.querySelector('.v-item-desc').value.trim();
+                const qty = parseFloat(row.querySelector('.v-item-qty').value) || 0;
+                const price = parseFloat(row.querySelector('.v-item-price').value) || 0;
+                if (desc && qty > 0) items.push({ desc, qty, price });
+            });
+            if (items.length === 0) {
+                showToast('Sila masukkan sekurang-kurangnya satu item tuntutan.', 'error');
+                return;
+            }
+            const total = items.reduce((s, it) => s + (it.qty * it.price), 0);
+            const newRecord = {
+                id: 'v-' + Date.now(),
+                type: 'voucher',
+                docNo: generateNextVoucherNo(),
+                date: document.getElementById('v-date').value,
+                payee: document.getElementById('v-payee').value.trim(),
+                phone: document.getElementById('v-phone').value.trim(),
+                email: document.getElementById('v-email').value.trim(),
+                address: document.getElementById('v-address').value.trim(),
+                title: document.getElementById('v-title').value.trim(),
+                method: document.getElementById('v-method').value,
+                ref: document.getElementById('v-ref').value.trim(),
+                items,
+                total,
+                approverName: document.getElementById('v-approver-name').value.trim(),
+                approverRole: document.getElementById('v-approver-role').value,
+                approverDate: document.getElementById('v-approver-date').value,
+                showSig: document.getElementById('v-show-sig').checked,
+                showStamp: document.getElementById('v-show-stamp').checked
+            };
+            records.unshift(newRecord);
+            saveRecords();
+            pushRecordToGoogleSheets(newRecord);
+            showToast(`Baucar ${newRecord.docNo} berjaya disimpan!`);
+            resetVoucherForm();
+            renderDashboard();
+            openPreview(newRecord.id);
+        }
+
+        // ============================================================
+        // REKOD, ARKIB & EKSPORT CSV
+        // ============================================================
+        function renderRecords() {
+            const q = document.getElementById('filter-search').value.toLowerCase().trim();
+            const typeFilter = document.getElementById('filter-type').value;
+
+            const filtered = records.filter(r => {
+                if (typeFilter !== 'all' && r.type !== typeFilter) return false;
+                if (!q) return true;
+                const name = (r.type === 'receipt' ? r.payer : r.payee) || '';
+                const info = r.type === 'receipt' ? (r.purpose || '') : (r.title || '');
+                return r.docNo.toLowerCase().includes(q) || name.toLowerCase().includes(q) || (r.ref || '').toLowerCase().includes(q) || info.toLowerCase().includes(q);
+            }).sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            const tbody = document.getElementById('records-table-body');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-10 text-center text-slate-400">Tiada rekod sepadan dengan carian anda.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = filtered.map(item => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-5 py-3.5 font-mono text-xs font-bold text-slate-900">${item.docNo}</td>
+                    <td class="px-5 py-3.5">
+                        ${item.type === 'receipt'
+                            ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-coop-primary">Resit Rasmi</span>'
+                            : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800">Baucar Bayaran</span>'}
+                    </td>
+                    <td class="px-5 py-3.5 text-xs text-slate-600 whitespace-nowrap">${formatDateMY(item.date)}</td>
+                    <td class="px-5 py-3.5 font-medium text-slate-900">${item.type === 'receipt' ? item.payer : item.payee}</td>
+                    <td class="px-5 py-3.5 text-xs text-slate-600 max-w-xs truncate">
+                        ${item.type === 'receipt' ? (item.purpose || '-') : item.title}
+                        ${item.ref ? `<span class="block text-[10px] text-slate-400 font-mono">Ruj: ${item.ref}</span>` : ''}
+                    </td>
+                    <td class="px-5 py-3.5 text-right font-bold ${item.type === 'receipt' ? 'text-coop-primary' : 'text-rose-600'} whitespace-nowrap">${formatRM(item.total)}</td>
+                    <td class="px-5 py-3.5 text-center whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button onclick="openPreview('${item.id}')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-coop-primary text-coop-primary hover:text-white rounded-lg text-xs font-semibold transition">Pratonton</button>
+                            <button onclick="confirmDelete('${item.id}', '${item.docNo}')" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition" title="Padam"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        let pendingDeleteId = null;
+        function confirmDelete(id, docNo) {
+            pendingDeleteId = id;
+            document.getElementById('confirm-modal-text').textContent = `Adakah anda pasti mahu memadam rekod ${docNo}? Tindakan ini tidak boleh dikembalikan.`;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+            document.getElementById('confirm-modal-btn').onclick = () => {
+                records = records.filter(r => r.id !== pendingDeleteId);
+                saveRecords();
+                pushDeleteToGoogleSheets(docNo);
+                closeConfirmModal();
+                renderRecords();
+                renderDashboard();
+                showToast(`Rekod ${docNo} telah dipadam.`);
+            };
+        }
+        function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); pendingDeleteId = null; }
+
+        function exportToCSV() {
+            if (records.length === 0) { showToast('Tiada rekod untuk dieksport.', 'error'); return; }
+            const headers = ['No. Dokumen', 'Jenis', 'Tarikh', 'Nama / Penerima', 'No. Telefon / KP', 'Emel', 'Kaedah Bayaran', 'No. Rujukan', 'Tujuan / Perkara', 'Catatan', 'Jumlah (RM)'];
+            const rows = records.map(r => [
+                r.docNo,
+                r.type === 'receipt' ? 'Resit Rasmi' : 'Baucar Bayaran',
+                r.date,
+                r.type === 'receipt' ? r.payer : r.payee,
+                r.type === 'receipt' ? (r.contact || '') : (r.phone || ''),
+                r.email || '',
+                r.method || '',
+                r.ref || '',
+                r.type === 'receipt' ? (r.purpose || '') : (r.title || ''),
+                r.notes || '',
+                Number(r.total || 0).toFixed(2)
+            ]);
+            const csvContent = [headers, ...rows].map(row => row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Rekod_Koperasi_IKBN_Pekan_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Fail CSV berjaya dimuat turun!');
+        }
+
+        // ============================================================
+        // PRATONTON DOKUMEN, TANDATANGAN, COP, WHATSAPP & EMEL
+        // ============================================================
+        function openPreview(id) {
+            currentPreviewId = id;
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            document.getElementById('preview-toggle-sig').checked = rec.showSig !== false;
+            document.getElementById('preview-toggle-stamp').checked = rec.showStamp !== false;
+            renderDocumentPreview(rec);
+            document.getElementById('preview-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function rerenderCurrentPreview() {
+            const rec = records.find(r => r.id === currentPreviewId);
+            if (rec) renderDocumentPreview(rec);
+        }
+
+        function renderDocumentPreview(rec) {
+            const showSig = document.getElementById('preview-toggle-sig').checked;
+            const showStamp = document.getElementById('preview-toggle-stamp').checked;
+            const printArea = document.getElementById('print-area');
+
+            document.getElementById('preview-modal-title').textContent =
+                rec.type === 'receipt' ? `Resit Rasmi — No. ${rec.docNo}` : `Baucar Bayaran — ${rec.docNo}`;
+
+            const sigHTML = showSig
+                ? (assets.signature ? `<img src="${assets.signature}" alt="Tandatangan" class="h-14 mx-auto sm:mx-0 sm:ml-auto object-contain mb-1">` : `<div class="h-14 flex items-end justify-center sm:justify-end text-[10px] italic text-slate-400 pb-2">(Tiada tandatangan digital disimpan)</div>`)
+                : `<div class="h-14"></div>`;
+
+            const stampLabel = rec.type === 'receipt' ? 'TELAH DITERIMA' : 'TELAH DIBAYAR';
+            const stampHTML = showStamp
+                ? (assets.stamp ? `<img src="${assets.stamp}" alt="Cop Rasmi" class="w-28 h-28 object-contain opacity-90">` : generateDigitalStampSVG(stampLabel))
+                : '';
+
+            const headerHTML = `
+                <div class="border-b-4 border-coop-dark pb-4 mb-5 flex justify-between items-center gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-coop-gold bg-black shrink-0">${getLogoHTML()}</div>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-coop-dark">${COOP_INFO.name}</h2>
+                            <p class="text-[11px] text-slate-600 mt-0.5">${COOP_INFO.address}</p>
+                            <p class="text-[11px] text-slate-600">TEL: ${COOP_INFO.tel} | FAX: ${COOP_INFO.fax}</p>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="inline-block ${rec.type === 'receipt' ? 'bg-coop-primary' : 'bg-coop-dark'} text-coop-goldLight px-3 py-1 text-xs font-extrabold uppercase tracking-wider rounded border border-coop-gold">
+                            ${rec.type === 'receipt' ? 'Resit Rasmi' : 'Baucar Bayaran'}
+                        </div>
+                        <p class="font-mono font-extrabold text-base mt-1.5 ${rec.type === 'receipt' ? 'text-coop-primary' : 'text-rose-700'}">NO: ${rec.docNo}</p>
+                        <p class="text-xs text-slate-500">Tarikh: ${formatDateMY(rec.date)}</p>
+                    </div>
+                </div>
+            `;
+
+            if (rec.type === 'voucher') {
+                const rowsHtml = (rec.items || []).map((it, idx) => `
+                    <tr class="border-b border-slate-200 text-xs">
+                        <td class="py-2 px-2 text-center">${idx + 1}</td>
+                        <td class="py-2 px-2">${it.desc}</td>
+                        <td class="py-2 px-2 text-center">${it.qty}</td>
+                        <td class="py-2 px-2 text-right">${Number(it.price).toFixed(2)}</td>
+                        <td class="py-2 px-2 text-right font-semibold">${(it.qty * it.price).toFixed(2)}</td>
+                    </tr>
+                `).join('');
+
+                printArea.innerHTML = `
+                    ${headerHTML}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs mb-5 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <div>
+                            <span class="font-bold text-slate-500 uppercase block text-[10px]">Dibayar Kepada:</span>
+                            <p class="font-bold text-slate-900 text-sm mt-0.5">${rec.payee}</p>
+                            ${rec.address ? `<p class="text-slate-600 mt-0.5">${rec.address}</p>` : ''}
+                            ${rec.phone ? `<p class="text-slate-600 mt-0.5">Tel: ${rec.phone}</p>` : ''}
+                        </div>
+                        <div>
+                            <span class="font-bold text-slate-500 uppercase block text-[10px]">Perkara / Tajuk Tuntutan:</span>
+                            <p class="font-semibold text-slate-800 mt-0.5">${rec.title}</p>
+                            <p class="text-slate-600 mt-1.5"><strong>Kaedah:</strong> ${rec.method}</p>
+                            ${rec.ref ? `<p class="text-slate-600"><strong>No. Rujukan:</strong> <span class="font-mono">${rec.ref}</span></p>` : ''}
+                        </div>
+                    </div>
+                    <table class="w-full border-collapse mb-4">
+                        <thead>
+                            <tr class="bg-coop-dark text-white text-[11px] uppercase">
+                                <th class="py-2 px-2 w-10 text-center">Bil</th>
+                                <th class="py-2 px-2 text-left">Butiran / Perkara</th>
+                                <th class="py-2 px-2 w-16 text-center">Kuantiti</th>
+                                <th class="py-2 px-2 w-24 text-right">Harga/Unit (RM)</th>
+                                <th class="py-2 px-2 w-24 text-right">Jumlah (RM)</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                        <tfoot>
+                            <tr class="bg-emerald-50 border-t-2 border-coop-dark">
+                                <td colspan="4" class="py-2.5 px-2 text-right font-bold text-xs uppercase">Jumlah Keseluruhan</td>
+                                <td class="py-2.5 px-2 text-right font-extrabold text-sm text-coop-primary">${formatRM(rec.total)}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <div class="bg-slate-50 border border-slate-200 rounded p-3 text-xs mb-6">
+                        <span class="font-bold text-slate-500 uppercase text-[10px] block">Ringgit Malaysia:</span>
+                        <span class="font-bold text-slate-900">${numberToMalayWords(rec.total)}</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-6 pt-4 text-xs">
+                        <div class="flex-1 w-full">
+                            <p class="text-slate-500 mb-2">Disahkan & Diluluskan Oleh:</p>
+                            ${sigHTML}
+                            <div class="border-t border-slate-400 pt-1.5">
+                                <p class="font-bold text-slate-900">${rec.approverName || 'Bendahari'}</p>
+                                <p class="text-slate-600">${rec.approverRole || 'Bendahari'}, Koperasi IKBN Pekan Berhad</p>
+                                <p class="text-slate-500">Tarikh: ${formatDateMY(rec.approverDate || rec.date)}</p>
+                            </div>
+                        </div>
+                        ${stampHTML ? `<div class="shrink-0">${stampHTML}</div>` : ''}
+                        <div class="flex-1 w-full text-center sm:text-right">
+                            <p class="text-slate-500 mb-14">Tandatangan Penerima:</p>
+                            <div class="border-t border-slate-400 pt-1.5">
+                                <p class="font-bold text-slate-900">${rec.payee}</p>
+                                <p class="text-slate-500">Tarikh: _________________</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                printArea.innerHTML = `
+                    ${headerHTML}
+                    <div class="space-y-3.5 text-sm">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-b border-slate-100 pb-2.5">
+                            <span class="text-xs font-bold text-slate-500 uppercase">1. Nama Pembayar:</span>
+                            <div class="sm:col-span-2 font-bold text-slate-900 uppercase">${rec.payer}</div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-b border-slate-100 pb-2.5">
+                            <span class="text-xs font-bold text-slate-500 uppercase">2. No. KP / Ahli / Tel:</span>
+                            <div class="sm:col-span-2 font-medium text-slate-800">${rec.contact || '-'}</div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-b border-slate-100 pb-2.5">
+                            <span class="text-xs font-bold text-slate-500 uppercase">3. Tujuan Pembayaran:</span>
+                            <div class="sm:col-span-2 font-semibold text-coop-dark">
+                                ${rec.purpose || '-'}
+                                ${rec.workshop ? `<span class="ml-2 inline-block bg-slate-100 border border-slate-300 text-slate-800 px-2 py-0.5 rounded text-[11px] font-bold">Bengkel: ${rec.workshop}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-b border-slate-100 pb-2.5">
+                            <span class="text-xs font-bold text-slate-500 uppercase">4. Kaedah Bayaran:</span>
+                            <div class="sm:col-span-2 text-xs text-slate-800">
+                                <span class="inline-block px-2.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 font-bold text-coop-primary">${rec.method}</span>
+                                ${rec.ref ? `<span class="ml-2">No. Rujukan: <strong class="font-mono">${rec.ref}</strong></span>` : ''}
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-b border-slate-100 pb-2.5">
+                            <span class="text-xs font-bold text-slate-500 uppercase">5. Catatan:</span>
+                            <div class="sm:col-span-2 text-xs text-slate-700">${rec.notes || '-'}</div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-b border-slate-100 pb-2.5">
+                            <span class="text-xs font-bold text-slate-500 uppercase">Ringgit Malaysia:</span>
+                            <div class="sm:col-span-2 font-extrabold text-coop-primary text-xs sm:text-sm">${numberToMalayWords(rec.total)}</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+                        <div class="bg-emerald-50 border-2 border-coop-dark rounded-xl px-6 py-4 inline-block shrink-0">
+                            <span class="block text-[10px] font-bold text-coop-primary uppercase tracking-wider">Jumlah Diterima</span>
+                            <span class="text-2xl font-extrabold text-coop-dark">${formatRM(rec.total)}</span>
+                        </div>
+
+                        ${stampHTML ? `<div class="flex justify-center">${stampHTML}</div>` : ''}
+
+                        <div class="text-xs text-center sm:text-right w-full sm:w-56">
+                            ${sigHTML}
+                            <div class="border-t border-slate-400 pt-1.5">
+                                <p class="font-bold text-slate-900">Tandatangan Penerima</p>
+                                <p class="text-slate-500">Koperasi IKBN Pekan Berhad (C-3-1067)</p>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-8 text-center">Resit ini dijana secara elektronik oleh Sistem Pembayaran & Resit Koperasi IKBN Pekan Berhad (C-3-1067).</p>
+                `;
+            }
+
+            // Kongsi WhatsApp & Emel
+            const shareText = rec.type === 'receipt'
+                ? `*RESIT RASMI — KOPERASI IKBN PEKAN BERHAD (C-3-1067)*\n\nNo. Resit: ${rec.docNo}\nTarikh: ${formatDateMY(rec.date)}\nNama Pembayar: ${rec.payer}\nNo. KP/Ahli/Tel: ${rec.contact || '-'}\nTujuan: ${rec.purpose}\nKaedah: ${rec.method}${rec.ref ? `\nNo. Rujukan: ${rec.ref}` : ''}\nJumlah Diterima: ${formatRM(rec.total)}\n\nTerima kasih atas pembayaran anda.`
+                : `*BAUCAR BAYARAN — KOPERASI IKBN PEKAN BERHAD (C-3-1067)*\n\nNo. Baucar: ${rec.docNo}\nTarikh: ${formatDateMY(rec.date)}\nDibayar Kepada: ${rec.payee}\nPerkara: ${rec.title}\nKaedah: ${rec.method}${rec.ref ? `\nNo. Rujukan: ${rec.ref}` : ''}\nJumlah: ${formatRM(rec.total)}\n\nSila simpan rekod ini untuk rujukan rasmi.`;
+
+            document.getElementById('btn-whatsapp').onclick = () => {
+                const phoneRaw = rec.type === 'receipt' ? rec.contact : rec.phone;
+                const waPhone = formatPhoneForWhatsApp(phoneRaw);
+                window.open(waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(shareText)}` : `https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
+            };
+
+            document.getElementById('btn-email').onclick = () => {
+                const subject = rec.type === 'receipt' ? `Resit Rasmi ${rec.docNo} - Koperasi IKBN Pekan Berhad` : `Baucar Bayaran ${rec.docNo} - Koperasi IKBN Pekan Berhad`;
+                window.location.href = `mailto:${encodeURIComponent(rec.email || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(shareText.replace(/\*/g, ''))}`;
+            };
+        }
+
+        function closePreviewModal() { document.getElementById('preview-modal').classList.add('hidden'); }
+
+        // ============================================================
+        // PERMULAAN APLIKASI
+        // ============================================================
+
+        // ============================================================
+        // INTEGRASI GOOGLE SHEETS (APPS SCRIPT CLOUD SYNC)
+        // ============================================================
+        const KOOP_GS_URL = 'https://script.google.com/macros/s/AKfycbw3zbA1WZmxtsc3tTDX7Icvoap9DFGO3pN8oRQ5NHZ5IoT7y3N0trIh0Bus0w9JPfoe/exec';
+        const GS_URL_KEY  = 'koperasi_ikbn_pekan_gs_url_v1';
+        let gsStatus = 'Belum Disegerak';
+        let gsServerNextNos = null;
+
+        function getGsUrl() {
+            try {
+                return (localStorage.getItem(GS_URL_KEY) || KOOP_GS_URL || '').trim();
+            } catch (e) {
+                return KOOP_GS_URL;
+            }
+        }
+
+        function setGsUrl(url) {
+            try {
+                localStorage.setItem(GS_URL_KEY, (url || '').trim());
+            } catch (e) {}
+        }
+
+        function updateGsStatusUI(statusText, tone = 'neutral') {
+            gsStatus = statusText;
+            const badge = document.getElementById('gs-status-badge');
+            const statusTextEl = document.getElementById('gs-settings-status');
+            const toneMap = {
+                ok: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+                warn: 'bg-amber-100 text-amber-900 border-amber-300',
+                err: 'bg-rose-100 text-rose-900 border-rose-300',
+                neutral: 'bg-slate-100 text-slate-700 border-slate-300'
+            };
+            if (badge) {
+                badge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${toneMap[tone] || toneMap.neutral}`;
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-current"></span><span>Sheets: ${statusText}</span>`;
+            }
+            if (statusTextEl) {
+                statusTextEl.textContent = statusText;
+            }
+        }
+
+        function mapSheetRecordToApp(r) {
+            const isVoucher = r.type === 'baucar' || r.type === 'voucher';
+            return {
+                id: r.id || ('gs-' + (r.docNo || Date.now())),
+                type: isVoucher ? 'voucher' : 'receipt',
+                docNo: String(r.docNo || ''),
+                date: r.date || new Date().toISOString().split('T')[0],
+                payer: isVoucher ? '' : (r.name || ''),
+                payee: isVoucher ? (r.name || '') : '',
+                contact: r.contact || '',
+                phone: isVoucher ? (r.contact || '') : '',
+                email: r.email || '',
+                address: '',
+                title: isVoucher ? (r.purpose || '') : '',
+                purpose: isVoucher ? '' : (r.purpose || ''),
+                method: r.method || 'Tunai',
+                ref: r.refNo || '',
+                workshop: '',
+                items: Array.isArray(r.items) ? r.items : [],
+                total: Number(r.amount || 0),
+                notes: r.notes || '',
+                approverName: 'Bendahari Koperasi IKBN Pekan',
+                approverRole: 'Bendahari',
+                approverDate: r.date || '',
+                showSig: true,
+                showStamp: true
+            };
+        }
+
+        function mapAppRecordToSheetPayload(rec, action = 'create') {
+            const isVoucher = rec.type === 'voucher';
+            return {
+                action,
+                id: rec.id,
+                type: isVoucher ? 'baucar' : 'resit',
+                docNo: rec.docNo,
+                date: rec.date,
+                name: isVoucher ? rec.payee : rec.payer,
+                contact: isVoucher ? (rec.phone || '') : (rec.contact || ''),
+                email: rec.email || '',
+                purpose: isVoucher ? rec.title : rec.purpose,
+                method: rec.method || '',
+                refNo: rec.ref || '',
+                amount: Number(rec.total || 0),
+                notes: rec.notes || '',
+                items: rec.items || []
+            };
+        }
+
+        async function syncFromGoogleSheets(silent = false) {
+            const url = getGsUrl();
+            if (!url) {
+                updateGsStatusUI('Tiada URL', 'warn');
+                return false;
+            }
+            updateGsStatusUI('Menyegerak...', 'warn');
+            try {
+                const res = await fetch(`${url}?action=list`, { method: 'GET', cache: 'no-store' });
+                const data = await res.json();
+                if (!data || data.status !== 'success') {
+                    throw new Error((data && data.message) || 'Respons tidak sah');
+                }
+                if (Array.isArray(data.records)) {
+                    const mapped = data.records.map(mapSheetRecordToApp).filter(x => x.docNo);
+                    if (mapped.length > 0) {
+                        records = mapped;
+                        saveRecords();
+                    }
+                }
+                if (data.nextNos) {
+                    gsServerNextNos = data.nextNos;
+                }
+                updateGsStatusUI('Tersambung', 'ok');
+                renderDashboard();
+                renderRecords();
+                updateNextDocDisplays();
+                if (!silent) showToast('Rekod & nombor siri berjaya disegerak dari Google Sheets!');
+                return true;
+            } catch (err) {
+                updateGsStatusUI('Luar Talian / Perlu Akses', 'err');
+                if (!silent) {
+                    showToast('Gagal baca Google Sheets (guna rekod tempatan). Semak akses Anyone.', 'error');
+                }
+                return false;
+            }
+        }
+
+        async function pushRecordToGoogleSheets(rec) {
+            const url = getGsUrl();
+            if (!url) return false;
+            updateGsStatusUI('Menghantar...', 'warn');
+            try {
+                const payload = mapAppRecordToSheetPayload(rec, 'create');
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                updateGsStatusUI('Dihantar (no-cors)', 'ok');
+                setTimeout(() => syncFromGoogleSheets(true), 1200);
+                return true;
+            } catch (err) {
+                updateGsStatusUI('Gagal Hantar', 'err');
+                return false;
+            }
+        }
+
+        async function pushDeleteToGoogleSheets(docNo) {
+            const url = getGsUrl();
+            if (!url || !docNo) return false;
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'delete', docNo })
+                });
+                setTimeout(() => syncFromGoogleSheets(true), 1200);
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function saveGsSettingsFromUI() {
+            const input = document.getElementById('gs-url-input');
+            if (!input) return;
+            setGsUrl(input.value);
+            showToast('URL Google Apps Script disimpan.');
+            syncFromGoogleSheets(false);
+        }
+
+        function initGsSettingsUI() {
+            const input = document.getElementById('gs-url-input');
+            if (input) input.value = getGsUrl();
+            updateGsStatusUI(gsStatus, gsStatus === 'Tersambung' ? 'ok' : 'neutral');
+        }
+
+        window.onload = function () {
+            loadAllData();
+            applyLogoEverywhere();
+            resetReceiptForm();
+            resetVoucherForm();
+            renderDashboard();
+            initGsSettingsUI();
+            syncFromGoogleSheets(true);
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
