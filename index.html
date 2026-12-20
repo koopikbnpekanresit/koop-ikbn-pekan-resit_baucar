@@ -944,12 +944,14 @@
             return 'RM ' + Number(num || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
 
-        function formatDateMY(isoDate) {
-            if (!isoDate) return '-';
-            const [y, m, d] = isoDate.split('-');
-            const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
-            return `${d} ${months[parseInt(m, 10) - 1] || m} ${y}`;
-        }
+        function formatDateMY(val) {
+  if (!val) return '-';
+  const d = new Date(val);
+  if (isNaN(d.getTime())) return String(val);
+  const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sep', 'Okt', 'Nov', 'Dis'];
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${day} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
 
         function numberToMalayWords(num) {
             num = Number(num || 0);
